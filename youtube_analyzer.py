@@ -24,13 +24,40 @@ def get_secret(name: str, default: str = "") -> str:
     return default
 
 
+def _pick_groq_model(api_key: str) -> str:
+    """Pick the best chat model available for the given Groq API key."""
+    preferred = [
+        "llama-3.3-70b-versatile",
+        "openai/gpt-oss-120b",
+        "qwen/qwen3.8-27b",
+        "openai/gpt-oss-20b",
+        "llama-3.1-8b-instant",
+    ]
+    skip_tokens = ("whisper", "orpheus", "prompt-guard", "safeguard", "tts")
+    try:
+        from groq import Groq as GroqClient
+
+        models = GroqClient(api_key=api_key).models.list().data
+        available = [
+            m.id for m in models if not any(tok in m.id.lower() for tok in skip_tokens)
+        ]
+        for candidate in preferred:
+            if candidate in available:
+                return candidate
+        if available:
+            return available[0]
+    except Exception:
+        pass
+    return "openai/gpt-oss-120b"
+
+
 def build_youtube_agent(provider: str = "OpenAI", api_key: str | None = None) -> Agent:
     """Build the YouTube analyzer agent using OpenAI or Groq."""
     if provider == "Groq":
         key = (api_key or get_secret("GROQ_API_KEY")).strip()
         if not key:
             raise ValueError("GROQ_API_KEY is missing. Add it to .env, Streamlit Secrets, or the sidebar.")
-        model = Groq(id="llama-3.3-70b-versatile", api_key=key)
+        model = Groq(id=_pick_groq_model(key), api_key=key)
     else:
         key = (api_key or get_secret("OPENAI_API_KEY")).strip()
         if not key:
