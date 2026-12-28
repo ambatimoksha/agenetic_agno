@@ -112,9 +112,8 @@ def render_login_register() -> bool:
             if error:
                 st.error(error)
                 return False
-            st.session_state["user_id"] = user["id"]
-            st.session_state["username"] = user["username"]
-            st.rerun()
+            st.success(f"Account created for **{user['username']}**! Please switch to the **🔐 Login** tab to log in.")
+            return False
 
     return False
 
