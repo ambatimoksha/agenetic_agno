@@ -1,15 +1,45 @@
+import os
 from textwrap import dedent
 from dotenv import load_dotenv
 from agno.agent import Agent
+from agno.models.groq import Groq
 from agno.models.openai import OpenAIResponses
 from agno.tools.youtube import YouTubeTools
 
 load_dotenv()
 
-def build_youtube_agent():
+
+def get_secret(name: str, default: str = "") -> str:
+    """Read a secret from environment variables or Streamlit secrets."""
+    value = os.environ.get(name, "").strip()
+    if value:
+        return value
+    try:
+        import streamlit as st
+
+        if hasattr(st, "secrets") and name in st.secrets:
+            return str(st.secrets[name]).strip()
+    except Exception:
+        pass
+    return default
+
+
+def build_youtube_agent(provider: str = "OpenAI", api_key: str | None = None) -> Agent:
+    """Build the YouTube analyzer agent using OpenAI or Groq."""
+    if provider == "Groq":
+        key = (api_key or get_secret("GROQ_API_KEY")).strip()
+        if not key:
+            raise ValueError("GROQ_API_KEY is missing. Add it to .env, Streamlit Secrets, or the sidebar.")
+        model = Groq(id="qwen/qwen3-32b", api_key=key)
+    else:
+        key = (api_key or get_secret("OPENAI_API_KEY")).strip()
+        if not key:
+            raise ValueError("OPENAI_API_KEY is missing. Add it to .env, Streamlit Secrets, or the sidebar.")
+        model = OpenAIResponses(id="gpt-4o-mini", api_key=key)
+
     return Agent(
         name="YouTube Agent",
-        model=OpenAIResponses(id="gpt-5.2"),
+        model=model,
         tools=[YouTubeTools()],
         instructions=dedent("""\
             You are an expert YouTube content analyst with a keen eye for detail! 🎓
@@ -51,8 +81,3 @@ def build_youtube_agent():
         add_datetime_to_context=True,
         markdown=True,
     )
-
-# youtube_agent.print_response(
-#     "Analyze this video: https://www.youtube.com/watch?v=JkaxUblCGz0",
-#     stream=True,
-# )
