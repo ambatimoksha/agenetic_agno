@@ -1,5 +1,5 @@
-import hmac
 import streamlit as st
+from auth import authenticate_user, init_auth_db, register_user
 from youtube_analyzer import build_youtube_agent, get_secret
 
 st.set_page_config(
@@ -25,12 +25,33 @@ st.markdown(
     [data-testid="stHeader"] {
         background: transparent !important;
     }
+    [data-testid="stToolbar"] {
+        display: none !important;
+    }
     [data-testid="stWidgetLabel"] p,
     [data-testid="stSidebar"] h1,
     [data-testid="stSidebar"] h2,
     [data-testid="stSidebar"] h3,
-    [data-testid="stSidebar"] label p {
+    [data-testid="stSidebar"] label p,
+    [data-baseweb="tab"] {
         color: #f8fafc !important;
+    }
+    [data-baseweb="tab-list"] {
+        gap: 8px;
+        background-color: rgba(15, 23, 42, 0.55);
+        padding: 6px;
+        border-radius: 12px;
+        border: 1px solid rgba(148, 163, 184, 0.2);
+    }
+    [aria-selected="true"][data-baseweb="tab"] {
+        background: linear-gradient(135deg, #4f46e5 0%, #0891b2 100%) !important;
+        border-radius: 8px !important;
+    }
+    [data-testid="stForm"] {
+        background: linear-gradient(145deg, rgba(30, 41, 59, 0.85) 0%, rgba(23, 37, 84, 0.78) 100%);
+        border: 1px solid rgba(129, 140, 248, 0.3);
+        border-radius: 14px;
+        padding: 1.5rem;
     }
     .stButton > button, [data-testid="stBaseButton-secondaryFormSubmit"] {
         background: linear-gradient(135deg, #4f46e5 0%, #0891b2 100%);
@@ -44,41 +65,69 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
+init_auth_db()
 
-def check_password_gate() -> bool:
-    """Require APP_PASSWORD if configured in .env or Streamlit Secrets."""
-    configured_password = get_secret("APP_PASSWORD")
-    if not configured_password:
-        return True
 
-    if st.session_state.get("authenticated"):
+def render_login_register() -> bool:
+    """Show Login & Register tabs until the user is authenticated."""
+    if st.session_state.get("user_id") is not None:
         return True
 
     st.title("🎥 AI YouTube Video Analyzer")
-    st.markdown("#### Enter your access password to continue")
+    st.caption("Sign in or create an account to analyze YouTube videos with AI.")
 
-    with st.form("password_gate_form"):
-        entered = st.text_input("App Password", type="password", placeholder="Enter password")
-        submitted = st.form_submit_button("Unlock App", use_container_width=True)
+    login_tab, register_tab = st.tabs(["🔐 Login", "📝 Register (New User)"])
 
-    if submitted:
-        if hmac.compare_digest(entered, configured_password):
-            st.session_state["authenticated"] = True
+    with login_tab:
+        with st.form("login_form", clear_on_submit=False):
+            username = st.text_input("Username", placeholder="Enter your username")
+            password = st.text_input("Password", type="password", placeholder="Enter your password")
+            login_submitted = st.form_submit_button("Log In", use_container_width=True)
+
+        if login_submitted:
+            user, error = authenticate_user(username, password)
+            if error:
+                st.error(error)
+                return False
+            st.session_state["user_id"] = user["id"]
+            st.session_state["username"] = user["username"]
             st.rerun()
-        else:
-            st.error("Incorrect password. Please try again.")
+
+    with register_tab:
+        with st.form("register_form", clear_on_submit=False):
+            new_username = st.text_input("Choose a Username", placeholder="e.g. Moksha")
+            new_password = st.text_input(
+                "Create Password", type="password", placeholder="Minimum 4 characters"
+            )
+            confirm_password = st.text_input(
+                "Confirm Password", type="password", placeholder="Re-enter your password"
+            )
+            register_submitted = st.form_submit_button("Register & Start", use_container_width=True)
+
+        if register_submitted:
+            if new_password != confirm_password:
+                st.error("Passwords do not match.")
+                return False
+            user, error = register_user(new_username, new_password)
+            if error:
+                st.error(error)
+                return False
+            st.session_state["user_id"] = user["id"]
+            st.session_state["username"] = user["username"]
+            st.rerun()
 
     return False
 
 
-if not check_password_gate():
+if not render_login_register():
     st.stop()
 
-if get_secret("APP_PASSWORD"):
-    with st.sidebar:
-        if st.button("🚪 Log Out", use_container_width=True):
-            st.session_state.pop("authenticated", None)
-            st.rerun()
+with st.sidebar:
+    st.caption(f"👤 Logged in as **{st.session_state.get('username', '')}**")
+    if st.button("🚪 Log Out", use_container_width=True):
+        st.session_state.pop("user_id", None)
+        st.session_state.pop("username", None)
+        st.rerun()
 
 has_openai = bool(get_secret("OPENAI_API_KEY"))
 has_groq = bool(get_secret("GROQ_API_KEY"))
