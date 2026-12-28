@@ -30,7 +30,7 @@ def build_youtube_agent(provider: str = "OpenAI", api_key: str | None = None) ->
         key = (api_key or get_secret("GROQ_API_KEY")).strip()
         if not key:
             raise ValueError("GROQ_API_KEY is missing. Add it to .env, Streamlit Secrets, or the sidebar.")
-        model = Groq(id="qwen/qwen3-32b", api_key=key)
+        model = Groq(id="llama-3.3-70b-versatile", api_key=key)
     else:
         key = (api_key or get_secret("OPENAI_API_KEY")).strip()
         if not key:

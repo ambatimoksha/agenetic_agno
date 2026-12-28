@@ -20,6 +20,17 @@ st.markdown(
     }
     [data-testid="stSidebar"] {
         background: linear-gradient(180deg, rgba(15, 23, 42, 0.96) 0%, rgba(30, 27, 75, 0.94) 100%);
+        color: #f8fafc;
+    }
+    [data-testid="stHeader"] {
+        background: transparent !important;
+    }
+    [data-testid="stWidgetLabel"] p,
+    [data-testid="stSidebar"] h1,
+    [data-testid="stSidebar"] h2,
+    [data-testid="stSidebar"] h3,
+    [data-testid="stSidebar"] label p {
+        color: #f8fafc !important;
     }
     .stButton > button, [data-testid="stBaseButton-secondaryFormSubmit"] {
         background: linear-gradient(135deg, #4f46e5 0%, #0891b2 100%);
