@@ -71,7 +71,10 @@ with st.sidebar:
             st.rerun()
         st.divider()
 
-    provider = st.selectbox("Model Provider", ["OpenAI", "Groq"])
+    has_openai = bool(get_secret("OPENAI_API_KEY"))
+    has_groq = bool(get_secret("GROQ_API_KEY"))
+    default_index = 1 if (has_groq and not has_openai) else 0
+    provider = st.selectbox("Model Provider", ["OpenAI", "Groq"], index=default_index)
     env_key_name = "OPENAI_API_KEY" if provider == "OpenAI" else "GROQ_API_KEY"
     stored_key = get_secret(env_key_name)
 
