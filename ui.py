@@ -74,37 +74,20 @@ def check_password_gate() -> bool:
 if not check_password_gate():
     st.stop()
 
-with st.sidebar:
-    st.header("⚙️ Configuration")
-    if get_secret("APP_PASSWORD"):
+if get_secret("APP_PASSWORD"):
+    with st.sidebar:
         if st.button("🚪 Log Out", use_container_width=True):
             st.session_state.pop("authenticated", None)
             st.rerun()
-        st.divider()
 
-    has_openai = bool(get_secret("OPENAI_API_KEY"))
-    has_groq = bool(get_secret("GROQ_API_KEY"))
-    default_index = 1 if (has_groq and not has_openai) else 0
-    provider = st.selectbox("Model Provider", ["OpenAI", "Groq"], index=default_index)
-    env_key_name = "OPENAI_API_KEY" if provider == "OpenAI" else "GROQ_API_KEY"
-    display_key_name = "OPENAI_API_KEY" if provider == "OpenAI" else "Moksha-groq-key"
-    stored_key = get_secret(env_key_name)
-
-    if stored_key:
-        st.success(f"🔑 {display_key_name} loaded securely")
-    else:
-        st.warning(f"⚠️ {display_key_name} not found in Secrets/.env")
-
-    custom_key = st.text_input(
-        f"Override / Enter {display_key_name}",
-        type="password",
-        placeholder="Paste new key (kept in session only)",
-    )
+has_openai = bool(get_secret("OPENAI_API_KEY"))
+has_groq = bool(get_secret("GROQ_API_KEY"))
+provider = "Groq" if (has_groq or not has_openai) else "OpenAI"
+active_key = get_secret("GROQ_API_KEY" if provider == "Groq" else "OPENAI_API_KEY")
 
 st.title("🎥 AI YouTube Video Analyzer")
 st.caption("Powered by Agno — paste any YouTube URL to get a structured overview, timestamps, and key takeaways.")
 
-active_key = custom_key.strip() or stored_key
 video_url = st.text_input("Enter YouTube Video Link", placeholder="https://www.youtube.com/watch?v=...")
 analyze_clicked = st.button("Analyze Video", use_container_width=True)
 
@@ -112,7 +95,7 @@ if analyze_clicked:
     if not video_url.strip():
         st.error("Please enter a valid YouTube video URL.")
     elif not active_key:
-        st.error(f"Please add `{display_key_name}` in `.env`, Streamlit Secrets, or the sidebar.")
+        st.error("API key is not configured. Please contact the app administrator.")
     else:
         with st.spinner("Analyzing video..."):
             try:
