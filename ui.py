@@ -76,15 +76,16 @@ with st.sidebar:
     default_index = 1 if (has_groq and not has_openai) else 0
     provider = st.selectbox("Model Provider", ["OpenAI", "Groq"], index=default_index)
     env_key_name = "OPENAI_API_KEY" if provider == "OpenAI" else "GROQ_API_KEY"
+    display_key_name = "OPENAI_API_KEY" if provider == "OpenAI" else "Moksha-groq-key"
     stored_key = get_secret(env_key_name)
 
     if stored_key:
-        st.success(f"🔑 {env_key_name} loaded securely")
+        st.success(f"🔑 {display_key_name} loaded securely")
     else:
-        st.warning(f"⚠️ {env_key_name} not found in Secrets/.env")
+        st.warning(f"⚠️ {display_key_name} not found in Secrets/.env")
 
     custom_key = st.text_input(
-        f"Override / Enter {env_key_name}",
+        f"Override / Enter {display_key_name}",
         type="password",
         placeholder="Paste new key (kept in session only)",
     )
@@ -100,7 +101,7 @@ if analyze_clicked:
     if not video_url.strip():
         st.error("Please enter a valid YouTube video URL.")
     elif not active_key:
-        st.error(f"Please add `{env_key_name}` in `.env`, Streamlit Secrets, or the sidebar.")
+        st.error(f"Please add `{display_key_name}` in `.env`, Streamlit Secrets, or the sidebar.")
     else:
         with st.spinner("Analyzing video..."):
             try:
